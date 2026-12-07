@@ -21,7 +21,10 @@
 
       # Set low-end hostFacts to ensure bootstrapping works on all devices, can be overridden afterwards
       infra.hostFacts.memoryMiB = 0;
-      
+      # Re-enable features that do not burden the low-memory device since bootstrap is typically built on another device
+      programs.fish.generateCompletions = true;
+      documentation.nixos.enable = true;
+
       # Allow members of wheel group to sudo without password
       # Needed since no password is set
       # Someone who has access to bootstrap a system already has full access to it anyways

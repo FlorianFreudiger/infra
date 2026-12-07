@@ -115,6 +115,13 @@
               nvidiaBusId = "PCI:2:0:0";
             };
           };
+
+          # Set KWin to prioritize the NVIDIA GPU since the Intel GPU causes artifacts on the HDMI output
+          services.udev.extraRules = ''
+            SUBSYSTEM=="drm", KERNEL=="card[0-9]*", KERNELS=="0000:02:00.0", SYMLINK+="dri/nvidia-card"
+            SUBSYSTEM=="drm", KERNEL=="card[0-9]*", KERNELS=="0000:00:02.0", SYMLINK+="dri/intel-card"
+          '';
+          environment.sessionVariables.KWIN_DRM_DEVICES = "/dev/dri/nvidia-card:/dev/dri/intel-card";
         }
       )
     ];

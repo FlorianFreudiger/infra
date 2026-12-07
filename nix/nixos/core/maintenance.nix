@@ -8,13 +8,6 @@
       ...
     }:
     {
-      # Automatic garbage collection of old generations and store paths
-      nix.gc = {
-        automatic = true;
-        dates = "daily";
-        options = "--delete-older-than 30d";
-      };
-
       # Automatic updates
       system.autoUpgrade = {
         enable = true;
@@ -37,6 +30,19 @@
         dates = "03:00";
         randomizedDelaySec = "15min";
         allowReboot = false;
+
+        # Run nix-gc after successful upgrade
+        # Aborted upgrades keep the built outputs for the next upgrade attempt
+        runGarbageCollection = true;
+      };
+
+      # Garbage collection of old generations and store paths
+      nix.gc = {
+        # Do not schedule by itself if successful auto-upgrades trigger it
+        automatic = !(config.system.autoUpgrade.enable && config.system.autoUpgrade.runGarbageCollection);
+        dates = "daily";
+
+        options = "--delete-older-than 30d";
       };
 
       systemd.services.nixos-upgrade.serviceConfig = {

@@ -101,12 +101,6 @@
           };
 
           hardware.wooting.enable = true;
-          # Stable wootility can't manage the keyboard's newer firmware
-          nixpkgs.overlays = [
-            (final: prev: {
-              wootility = prev.callPackage "${inputs.nixpkgs-unstable}/pkgs/by-name/wo/wootility/package.nix" { };
-            })
-          ];
         }
       )
     ];

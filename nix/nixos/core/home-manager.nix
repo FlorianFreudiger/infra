@@ -3,7 +3,7 @@
 { inputs, ... }:
 {
   flake.nixosModules.home-manager =
-    { ... }:
+    { config, lib, ... }:
     {
       imports = [
         inputs.home-manager.nixosModules.home-manager
@@ -14,6 +14,13 @@
         useGlobalPkgs = false;
 
         useUserPackages = true;
+
+        sharedModules = [
+          {
+            # Follow the system settings
+            programs.fish.generateCompletions = lib.mkDefault config.programs.fish.generateCompletions;
+          }
+        ];
       };
     };
 }

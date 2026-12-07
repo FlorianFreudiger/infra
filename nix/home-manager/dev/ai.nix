@@ -171,7 +171,6 @@
 
         # Restrict claude some more
         permissions = {
-          disableBypassPermissionsMode = "disable";
           deny =
             map (claude-rule-file "Read") deny-credential-files
             ++ map (claude-rule-file "Edit") deny-credential-files
@@ -186,6 +185,8 @@
               "Edit(//**/.git/config)"
               "Edit(//**/.git/hooks/**)"
             ];
+          blockWritesOutsideWorkingDirectories = true;
+          disableBypassPermissionsMode = "disable";
         };
 
         # Configure built-in sandbox
@@ -220,11 +221,16 @@
 
         statusLine = {
           type = "command";
-          command = "${unstable.claude-powerline}/bin/claude-powerline --config=${claude-powerline-config}";
+          command = "${lib.getExe claude-statusline-proxy} ${unstable.claude-powerline}/bin/claude-powerline --config=${claude-powerline-config}";
           refreshInterval = 10; # Seconds, so the cache timer keeps counting while idle
         };
 
         idleCompaction = false;
+        autoCompactWindow = 1000000; # Keep at 1M instead of 400K
+
+        attribution = {
+          sessionUrl = false; # Omit the claude.ai session link in commits, does not impact the "Co-Authored-By" trailer
+        };
       };
 
       claude-powerline-config = pkgs.writeText "claude-powerline.json" ''
@@ -236,8 +242,8 @@
               {
                 "segments": {
                   "model": { "enabled": true },
-                  "block": { "enabled": true, "displayStyle": "blocks" },
-                  "weekly": { "enabled": true, "displayStyle": "blocks" },
+                  "block": { "enabled": true, "displayStyle": "blocks", "colorBy": "pace" },
+                  "weekly": { "enabled": true, "displayStyle": "blocks", "colorBy": "pace" },
                   "cacheTimer": { "enabled": true, "displayMode": "remaining" },
                   "context": { "enabled": true, "displayStyle": "squares", "showPercentageOnly": true }
                 }
@@ -246,6 +252,41 @@
           }
         }
       '';
+
+      # Shares plan usage between sessions, so idle ones don't show stale values.
+      # Usage only changes with an API response, so the newest session file wins, even after a limit reset.
+      claude-statusline-proxy = pkgs.writeShellApplication {
+        name = "claude-statusline-proxy";
+        runtimeInputs = with pkgs; [
+          coreutils
+          findutils
+          jq
+        ];
+        bashOptions = [ ]; # Fail open: bad input is passed through unchanged
+        text = ''
+          input=$(cat)
+          dir=''${XDG_RUNTIME_DIR:-$HOME/.cache}/claude-usage
+          id=$(jq -r .session_id <<<"$input")
+          file=$dir/''${id//[^a-zA-Z0-9-]/_}.json
+          mkdir -p "$dir"
+
+          # Inputs: payload, this session's file (keeps windows the payload lacks)
+          usage=$(jq -cs '(.[1] // {}) + (first.rate_limits // {} | {five_hour, seven_day} | del(.[] | nulls))' \
+            - <(cat "$file" 2>/dev/null) <<<"$input")
+
+          if [ -n "$usage" ] && [ "$usage" != "{}" ] && [ "$usage" != "$(cat "$file" 2>/dev/null)" ]; then
+            tmp=$(mktemp "$dir/.XXXXXX") && echo "$usage" >"$tmp" && mv "$tmp" "$file"
+            find "$dir" -name '*.json' -mmin +10080 -delete # Delete usage files after a week
+          fi
+
+          # Inputs: payload, session files from oldest to newest
+          mapfile -t files < <(ls -tr "$dir"/*.json 2>/dev/null)
+          output=$(jq -cs 'first * (.[1:] | map(with_entries(select(.value.resets_at > now))) | add // {}
+            | if . == {} then {} else {rate_limits: .} end)' - "''${files[@]}" <<<"$input")
+
+          exec "$@" <<<"''${output:-$input}"
+        '';
+      };
 
       unstable = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
       unstable-small = import inputs.nixpkgs-unstable-small {
@@ -256,9 +297,9 @@
       claude-plugins-official = pkgs.fetchFromGitHub {
         owner = "anthropics";
         repo = "claude-plugins-official";
-        rev = "ea686bae367e20a4092b2fd4327ffd299bb60f24";
+        rev = "9555ab2ea7f859f614e6302923fc9a4b559c3f99";
         sparseCheckout = [ "plugins/security-guidance" ];
-        hash = "sha256-f4Yo8tonQ7Rg8C6ZL8bwxTP09aQSuEfUj3/owM2Ktyg=";
+        hash = "sha256-OSWPbbb9i6b9P9sw0k/E8ejXIYocNBpnTwKy8hWeKXo=";
       };
     in
     {
@@ -276,19 +317,21 @@
           # --run: Refuse a second --settings flag, since it would replace the settings from here
           # SG_AGENTIC_CLI_PATH: Set the path to the claude binary for the security-guidance plugin
           # --suffix PATH: node for ponytail's hooks
+          # ENABLE_CODE_SECURITY_REVIEW: Disable reviews by security-guidance plugin as it doesn't work with DISABLE_TELEMETRY
           postBuild = ''
             wrapProgram $out/bin/claude \
               --run 'for arg in "$@"; do case $arg in --) break;; --settings | --settings=*) echo "claude: refusing --settings, it would replace the nix settings" >&2; exit 1;; esac; done' \
               --add-flags "--settings ${claude-settings}" \
               --add-flags "--append-system-prompt-file ${claude-sandbox-prompt}" \
               --set DISABLE_TELEMETRY 1 \
+              --set ENABLE_CODE_SECURITY_REVIEW 0 \
               --set SG_AGENTIC_CLI_PATH $out/bin/claude \
               --suffix PATH : ${pkgs.nodejs-slim}/bin
           '';
         };
 
         plugins = [
-          # Security guidance plugin, automatically reviews generated code.
+          # Security guidance plugin, includes warnings for dangerous patterns
           # Precompiled, since python can't write its bytecode cache into the store.
           (pkgs.runCommand "security-guidance" { } ''
             cp -r --no-preserve=mode ${claude-plugins-official}/plugins/security-guidance $out
@@ -302,14 +345,14 @@
               src = pkgs.fetchFromGitHub {
                 owner = "DietrichGebert";
                 repo = "ponytail";
-                rev = "96608e078b2d5ea607c5c3b8b5a54d1c1fba6846";
+                rev = "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10";
                 # Only the parts that claude loads
                 sparseCheckout = [
                   ".claude-plugin"
                   "hooks"
                   "skills"
                 ];
-                hash = "sha256-qNs6f1mbo96bzID+WeiBgJ808K/GKSethnioGY0c7HM=";
+                hash = "sha256-i0GEw+gFOwQAxKDTYFRXavtpIwPMarJ/2H/5khXyHm0=";
               };
             }
             ''

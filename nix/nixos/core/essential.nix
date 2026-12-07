@@ -18,6 +18,8 @@
 
       time.timeZone = "Europe/Berlin";
       console.keyMap = "de";
+      services.xserver.xkb.layout = "de";
+      services.kmscon.useXkbConfig = true; # Only matters if kmscon is used
 
       # Packages:
 

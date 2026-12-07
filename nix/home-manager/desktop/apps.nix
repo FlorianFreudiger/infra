@@ -22,7 +22,7 @@
         settings.SKIP_HOST_UPDATE = true;
       };
 
-      programs.ghostty.enable = true;
+      programs.kitty.enable = true;
 
       services.tailscale-systray.enable = true;
 
@@ -44,8 +44,16 @@
             anthropic_retention = false;
           };
 
+          # Editor
+          middle_click_paste = false;
+
           # Window & Layout
           title_bar.show_sign_in = false;
+
+          # AI
+          edit_predictions = {
+            allow_data_collection = "no";
+          };
         };
       };
     };

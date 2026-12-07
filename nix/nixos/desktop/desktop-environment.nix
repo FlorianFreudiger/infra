@@ -12,7 +12,6 @@
 
       ## User defaults
       # Input and locale settings
-      services.xserver.xkb.layout = "de";
       i18n.extraLocaleSettings.LC_TIME = "de_DE.UTF-8";
       environment.etc."xdg/kcminputrc".text = ''
         [Libinput][Defaults][Touchpad]
@@ -77,5 +76,12 @@
 
       # Enable daemon for smart card access, required by age-plugin-yubikey
       services.pcscd.enable = true;
+
+      # Recording and streaming software
+      programs.droidcam.enable = true;
+      programs.obs-studio = {
+        enable = true;
+        enableVirtualCamera = true;
+      };
     };
 }
