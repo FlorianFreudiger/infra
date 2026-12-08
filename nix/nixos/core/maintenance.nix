@@ -44,6 +44,7 @@
 
         options = "--delete-older-than 30d";
       };
+      nix.buildLogRetention = "30d";
 
       systemd.services.nixos-upgrade.serviceConfig = {
         # Lower priorities

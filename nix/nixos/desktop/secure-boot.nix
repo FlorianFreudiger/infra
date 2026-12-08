@@ -45,10 +45,7 @@
 
         initrd = {
           ## TPM2 support ##
-          systemd = {
-            enable = true;
-            tpm2.enable = true;
-          };
+          systemd.tpm2.enable = true;
 
           # Configure the root LUKS device if root is on cryptroot
           luks.devices.cryptroot =

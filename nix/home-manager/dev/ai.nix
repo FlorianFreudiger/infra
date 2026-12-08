@@ -308,7 +308,8 @@
         # Wrap the claude binary to pass in the settings file
         # instead of writing user settings, since the latter would make the file read-only.
         package = pkgs.symlinkJoin {
-          name = "claude-code-wrapped";
+          pname = "claude-code-wrapped";
+          inherit (unstable-small.claude-code) version;
 
           # Pull claude-code from nixos-unstable-small, which can get updates even sooner than nixos-unstable
           paths = [ unstable-small.claude-code ];
@@ -330,39 +331,39 @@
           '';
         };
 
-        plugins = [
+        plugins = {
           # Security guidance plugin, includes warnings for dangerous patterns
           # Precompiled, since python can't write its bytecode cache into the store.
-          (pkgs.runCommand "security-guidance" { } ''
+          security-guidance = pkgs.runCommand "security-guidance" { } ''
             cp -r --no-preserve=mode ${claude-plugins-official}/plugins/security-guidance $out
             ${pkgs.python3}/bin/python3 -m compileall -q --invalidation-mode unchecked-hash $out/hooks
-          '')
+          '';
 
           # Ponytail without its band and board
-          (pkgs.runCommand "ponytail"
-            {
-              nativeBuildInputs = [ pkgs.jq ];
-              src = pkgs.fetchFromGitHub {
-                owner = "DietrichGebert";
-                repo = "ponytail";
-                rev = "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10";
-                # Only the parts that claude loads
-                sparseCheckout = [
-                  ".claude-plugin"
-                  "hooks"
-                  "skills"
-                ];
-                hash = "sha256-i0GEw+gFOwQAxKDTYFRXavtpIwPMarJ/2H/5khXyHm0=";
-              };
-            }
-            ''
-              cp -r --no-preserve=mode $src $out
-              rm -r $out/hooks/band $out/hooks/claude-band.json $out/hooks/ponytail-band-import.js
-              jq 'del(.userConfig, .types) | .hooks -= ["./hooks/claude-band.json"]' \
-                $src/.claude-plugin/plugin.json > $out/.claude-plugin/plugin.json
-            ''
-          )
-        ];
+          ponytail =
+            pkgs.runCommand "ponytail"
+              {
+                nativeBuildInputs = [ pkgs.jq ];
+                src = pkgs.fetchFromGitHub {
+                  owner = "DietrichGebert";
+                  repo = "ponytail";
+                  rev = "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10";
+                  # Only the parts that claude loads
+                  sparseCheckout = [
+                    ".claude-plugin"
+                    "hooks"
+                    "skills"
+                  ];
+                  hash = "sha256-i0GEw+gFOwQAxKDTYFRXavtpIwPMarJ/2H/5khXyHm0=";
+                };
+              }
+              ''
+                cp -r --no-preserve=mode $src $out
+                rm -r $out/hooks/band $out/hooks/claude-band.json $out/hooks/ponytail-band-import.js
+                jq 'del(.userConfig, .types) | .hooks -= ["./hooks/claude-band.json"]' \
+                  $src/.claude-plugin/plugin.json > $out/.claude-plugin/plugin.json
+              '';
+        };
       };
 
       # Let Zed use the wrapped claude instead of the one bundled with it for the sandbox, etc.

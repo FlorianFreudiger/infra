@@ -5,6 +5,7 @@
     {
       nixpkgs.config.allowUnfreePackages = [
         "discord"
+        "discord-unwrapped"
         "jetbrains-toolbox"
         "vscode"
       ];
