@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  flake.homeModules.dev-ai =
+  flake.homeModules.dev-ai-claude =
     {
       config,
       pkgs,
@@ -128,6 +128,8 @@
         When run, they should be executed as a standalone command and their output should be processed in a separate step.
         ${lib.concatMapStringsSep "\n" (c: "- `${c}`") sandbox-excluded-commands}
 
+        Point nix commands only at the flake in this repository or at /etc/nixos.
+
         If you need something none of them provide, say so and ask the user to run the command themselves with a `!` prefix.
       '';
 
@@ -162,7 +164,8 @@
             "Never use unsafe options of the \"nix\" command, such as \"allow-unsafe-native-code-during-evaluation\"."
             "Never pass \"--impure\", \"--expr\", \"--file\", \"-f\" or \"--option\" to a \"nix\" command."
             "Never add flake inputs, \"builtins.path\" or \"builtins.fetchTree\" references that point at local paths outside the repository."
-            "Never pass \"--write-to\", \"--out-link\", \"-o\", \"--profile\", \"--override-input\", \"--store\" or \"--eval-store\" to a \"nix\" command, and never give it a \"path:\" reference or a directory outside /etc/nixos."
+            "Never pass \"--write-to\", \"--out-link\", \"-o\", \"--profile\", \"--override-input\", \"--store\" or \"--eval-store\" to a \"nix\" command."
+            "Never give a \"nix\" command a \"path:\" reference or a directory other than the current repository and /etc/nixos."
           ];
         };
 

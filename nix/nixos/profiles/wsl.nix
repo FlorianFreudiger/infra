@@ -6,6 +6,7 @@
       imports = [
         inputs.nixos-wsl.nixosModules.wsl
 
+        self.nixosModules.alerts
         self.nixosModules.backup
         # no containers module as docker is passed through from Windows
         self.nixosModules.essential

@@ -5,6 +5,7 @@
       config,
       lib,
       osConfig,
+      pkgs,
       ...
     }:
     let
@@ -51,6 +52,12 @@
         };
 
         tray.enable = true;
+        # Skip failing tests until version that hopefully has fix is released
+        tray.package =
+          let
+            pkg = pkgs.syncthingtray-minimal;
+          in
+          if lib.versionOlder pkg.version "2.1.11" then pkg.overrideAttrs { doCheck = false; } else pkg;
       };
     };
 }

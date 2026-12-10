@@ -4,6 +4,7 @@
     { ... }:
     {
       imports = [
+        self.nixosModules.alerts
         self.nixosModules.backup
         self.nixosModules.containers
         self.nixosModules.essential

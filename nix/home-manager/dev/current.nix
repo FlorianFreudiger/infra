@@ -4,7 +4,7 @@
     { ... }:
     {
       imports = [
-        self.homeModules.dev-ai
+        self.homeModules.dev-ai-claude
         self.homeModules.dev-langs-c-cpp
         self.homeModules.dev-langs-containers
         self.homeModules.dev-langs-kernel-development
