@@ -20,6 +20,7 @@ which are then combined to form multiple final system configurations for the dif
 
 | Module | Description |
 | :---: | :--- |
+| [Alerts](./nixos/core/alerts.nix) | Adds discord webhook notifications for system alerts |
 | [Backup](./nixos/core/backup.nix) | Sets up [kopia](https://kopia.io/) for scheduled backup to central server |
 | [Containers](./nixos/core/containers.nix) | Sets up [Docker](https://www.docker.com/) |
 | **[Essential](./nixos/core/essential.nix)** | Configuration options shared across all hosts like enabling flakes and setting the right timeZone |
@@ -63,6 +64,7 @@ Final configurations for specific hosts, using the appropriate profile + host-sp
 | :---: | :---: | :--- | :--- |
 | [Blueberry](./nixos/systems/blueberry/configuration.nix) | Server | Raspberry Pi 3b+ | |
 | [Broccoli](./nixos/systems/broccoli/configuration.nix) | Desktop | Dual-boot PC | |
+| [Orange](./nixos/systems/orange/configuration.nix) | Server | Virtual cloud server | |
 | [PC WSL](./nixos/systems/pc-wsl.nix) | WSL | WSL setup on my PC | |
 | [Pepper](./nixos/systems/pepper/configuration.nix) | Desktop | HP Laptop | Defect USB controller: no USB2 or webcam |
 | Misc: [Setup images](./nixos/systems/setup-images.nix) | Bootstrap | CD installer and SD card images for initial deployments | |
