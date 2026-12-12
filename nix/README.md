@@ -45,6 +45,14 @@ which are then combined to form multiple final system configurations for the dif
 | [Gaming](./nixos/desktop/gaming.nix) | Setup Steam, Heroic, and [Feral gamemode](https://github.com/FeralInteractive/gamemode) |
 | [Secure Boot](./nixos/desktop/secure-boot.nix) | Switch to Lanzaboote bootloader and enable TPM2 support |
 
+#### Extra modules
+Modules to be enabled on a case-by-case basis for selected hosts
+
+| Module | Usecase | Description |
+| :---: | :---: | :--- |
+| [Intrusion Detection](./nixos/extra/intrusion-detection.nix) | Exposed servers | Detect and alert on potential system intrusions using [Falco](https://falco.org/) |
+| [Intrusion Prevention](./nixos/extra/intrusion-prevention.nix) | Exposed servers | Detect and block malicious connections using [CrowdSec](https://docs.crowdsec.net/) |
+
 #### Profiles
 
 Combined set of modules + configuration for specific use-cases

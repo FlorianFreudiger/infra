@@ -6,6 +6,10 @@
       # Import specific nixos profile
       self.nixosModules.server
 
+      # Import extra modules
+      self.nixosModules.intrusion-detection
+      self.nixosModules.intrusion-prevention
+
       # Host specific configuration
       (
         { ... }:
